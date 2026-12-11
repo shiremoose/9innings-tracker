@@ -239,7 +239,7 @@
           <div class="flex items-center justify-between mb-4">
             <h2 id="form-heading" class="text-base sm:text-lg font-bold text-[#f8fafc] flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-              Log Pulled Signature
+              Select Team Signature Card
             </h2>
             <button id="cancel-edit-btn" type="button" class="hidden text-xs font-semibold text-slate-400 hover:text-slate-200 underline">
               Cancel Edit
@@ -248,78 +248,165 @@
 
           <form id="sig-form" class="space-y-4" novalidate>
             <input type="hidden" id="edit-card-id" value="" />
+            <input type="hidden" id="selected-catalog-id" value="" />
 
-            <!-- Owned vs Wishlist Status Toggle -->
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0f1b2d] border border-slate-700/80">
-              <label class="cursor-pointer">
-                <input type="radio" name="ownership-status" value="owned" checked class="peer sr-only" />
-                <span class="block text-center py-2 px-2 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-sky-500/25 peer-checked:text-sky-200 peer-checked:border peer-checked:border-sky-400/40 transition">
-                  Owned / Pulled
-                </span>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="ownership-status" value="wishlist" class="peer sr-only" />
-                <span class="block text-center py-2 px-2 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-amber-400/20 peer-checked:text-amber-300 peer-checked:border peer-checked:border-amber-400/40 transition">
-                  ★ Want / Chase Target
-                </span>
-              </label>
-            </div>
-
-            <!-- Player Name (Free-Text Input) -->
+            <!-- Card Team Selector (Synced with Set Deck Team or switchable per pull) -->
             <div>
-              <label for="player-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Player Name <span class="text-rose-400">*</span>
+              <label for="card-team" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Card Team (30 MLB Rosters)
               </label>
-              <input
-                id="player-name"
-                type="text"
-                required
-                placeholder="e.g., Aaron Judge, Shohei Ohtani"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
-              />
+              <select
+                id="card-team"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm font-bold text-[#f8fafc] focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition cursor-pointer"
+              >
+                <!-- Populated by JS -->
+              </select>
             </div>
 
-            <!-- Card Year & Position (Free-Text Inputs) -->
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="card-year" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Card Year <span class="text-rose-400">*</span>
-                </label>
-                <input
-                  id="card-year"
-                  type="text"
-                  inputmode="numeric"
-                  required
-                  placeholder="e.g., 2024"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
-                />
+            <!-- Always-Visible Interactive Team Signature Card Picker List -->
+            <div id="catalog-picker-box" class="rounded-2xl bg-[#0f1b2d] border border-slate-700/90 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  <span id="catalog-team-title">NYY Signature Pool</span>
+                </span>
+                <span id="catalog-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#16263e] text-slate-300 border border-slate-700">
+                  0 cards
+                </span>
               </div>
-              <div>
-                <label for="card-position" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Position <span class="text-rose-400">*</span>
-                </label>
+
+              <!-- Quick Pill Filters: All / Batters / Pitchers / Hide Owned -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-cat-role="all" class="cat-role-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 transition cursor-pointer">
+                  All
+                </button>
+                <button type="button" data-cat-role="B" class="cat-role-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#16263e] text-slate-300 hover:text-white border border-slate-700/80 transition cursor-pointer">
+                  Batters
+                </button>
+                <button type="button" data-cat-role="P" class="cat-role-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#16263e] text-slate-300 hover:text-white border border-slate-700/80 transition cursor-pointer">
+                  Pitchers
+                </button>
+                <button type="button" id="cat-hide-owned-btn" aria-pressed="false" class="ml-auto px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#16263e] text-slate-300 hover:text-white border border-slate-700/80 transition cursor-pointer">
+                  Hide Owned
+                </button>
+              </div>
+
+              <!-- Optional Instant Filter Bar -->
+              <div class="relative">
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
                 <input
-                  id="card-position"
+                  id="catalog-filter-input"
                   type="text"
-                  required
-                  placeholder="e.g., SP, RP, 1B, OF"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 uppercase focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                  placeholder="Filter team list by player, year, pos..."
+                  class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-[#16263e] border border-slate-700/80 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
                 />
+                <button id="cat-clear-filter-btn" type="button" title="Clear list filter" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                  &times;
+                </button>
+              </div>
+
+              <!-- Scrollable Clickable Signature Card Rows -->
+              <div id="catalog-list-container" class="max-h-72 overflow-y-auto space-y-1.5 pr-0.5">
+                <!-- Populated dynamically with clickable team sig cards -->
               </div>
             </div>
 
-            <!-- Card Team & Grade -->
+            <!-- Selected Card Summary Banner -->
+            <div id="selected-card-banner" class="rounded-xl bg-[#0f1b2d] border border-amber-400/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 block">Selected Card</span>
+                <p id="selected-card-summary" class="text-xs sm:text-sm font-extrabold text-[#f8fafc] truncate">
+                  Click any card above or use + Owned / ★ Want
+                </p>
+              </div>
+              <span id="selected-card-role-pill" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                Batter
+              </span>
+            </div>
+
+            <!-- Hidden-by-Default Accordion for Unlisted / Custom Cards -->
+            <div class="rounded-xl border border-slate-700/70 bg-[#0f1b2d]/70 overflow-hidden">
+              <button
+                id="toggle-custom-drawer-btn"
+                type="button"
+                aria-expanded="false"
+                class="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/40 transition cursor-pointer"
+              >
+                <span class="flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                  Enter Unlisted / Custom Card Manually
+                </span>
+                <svg id="custom-drawer-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <div id="custom-card-drawer" class="hidden p-3.5 pt-2 border-t border-slate-800 space-y-3">
+                <div>
+                  <label for="player-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                    Custom Player Name
+                  </label>
+                  <input
+                    id="player-name"
+                    type="text"
+                    placeholder="e.g., New Live / Retro Sig"
+                    class="w-full px-3 py-2 rounded-lg bg-[#16263e] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
+                  />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="card-year" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      Card Year
+                    </label>
+                    <input
+                      id="card-year"
+                      type="text"
+                      inputmode="numeric"
+                      placeholder="e.g., 2026"
+                      class="w-full px-3 py-2 rounded-lg bg-[#16263e] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
+                    />
+                  </div>
+                  <div>
+                    <label for="card-position" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      Position
+                    </label>
+                    <input
+                      id="card-position"
+                      type="text"
+                      placeholder="e.g., SP, 1B, OF"
+                      class="w-full px-3 py-2 rounded-lg bg-[#16263e] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 uppercase focus:outline-none focus:border-sky-400 transition"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Owned vs Wishlist Status Toggle & Grade Selector -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
               <div>
-                <label for="card-team" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Card Team (30 MLB)
-                </label>
-                <select
-                  id="card-team"
-                  class="w-full px-3 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition cursor-pointer"
-                >
-                  <!-- Populated by JS -->
-                </select>
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                  Collection Status
+                </span>
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0f1b2d] border border-slate-700/80">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="ownership-status" value="owned" checked class="peer sr-only" />
+                    <span class="block text-center py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-sky-500/25 peer-checked:text-sky-200 peer-checked:border peer-checked:border-sky-400/40 transition">
+                      Owned
+                    </span>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="ownership-status" value="wishlist" class="peer sr-only" />
+                    <span class="block text-center py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-amber-400/20 peer-checked:text-amber-300 peer-checked:border peer-checked:border-amber-400/40 transition">
+                      ★ Wishlist
+                    </span>
+                  </label>
+                </div>
               </div>
 
               <div>
@@ -328,7 +415,7 @@
                 </label>
                 <select
                   id="card-grade"
-                  class="w-full px-3 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition cursor-pointer"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-xs sm:text-sm font-semibold text-[#f8fafc] focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition cursor-pointer"
                 >
                   <option value="Silver">Silver</option>
                   <option value="Gold">Gold</option>
@@ -338,43 +425,42 @@
               </div>
             </div>
 
-            <!-- GI & Train Free-Text Fields -->
+            <!-- Optional Upgrade Details (GI, Train/Skills, Notes) -->
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="card-gi" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                  GI (Grade Inc.)
+                <label for="card-gi" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                  GI (Optional)
                 </label>
                 <input
                   id="card-gi"
                   type="text"
                   placeholder="e.g., 75 / 75"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
                 />
               </div>
               <div>
-                <label for="card-train" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label for="card-train" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
                   Train / Skills
                 </label>
                 <input
                   id="card-train"
                   type="text"
-                  placeholder="e.g., 20/20, CM6/Fin8"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                  placeholder="e.g., CM6 / Fin8"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
                 />
               </div>
             </div>
 
-            <!-- Notes Free-Text Field -->
             <div>
-              <label for="card-notes" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Notes / Pull Source
+              <label for="card-notes" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                Notes / Pull Source (Optional)
               </label>
-              <textarea
+              <input
                 id="card-notes"
-                rows="2"
-                placeholder="e.g., Pulled from TSS pack, needs GI ticket, combo material..."
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition resize-none"
-              ></textarea>
+                type="text"
+                placeholder="e.g., TSS Pack, Club Craft, needs GI..."
+                class="w-full px-3 py-2 rounded-xl bg-[#0f1b2d] border border-slate-700/90 text-xs text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"
+              />
             </div>
 
             <!-- Submit Button -->
@@ -386,7 +472,7 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
               </svg>
-              <span id="submit-btn-text">Add Signature Card</span>
+              <span id="submit-btn-text">Add Selected Sig</span>
             </button>
           </form>
         </section>
@@ -512,12 +598,22 @@
 
           <!-- Card 1: Pack Mode & Pool Size Configuration -->
           <section class="bg-[#16263e] border border-slate-700/70 rounded-2xl p-5 shadow-xl space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <h2 class="text-base font-bold text-[#f8fafc] flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
                 1. Pack Type &amp; Team Pool
               </h2>
-              <span class="text-xs font-semibold text-slate-400" id="pool-team-badge">NYY Pool</span>
+              <div class="flex items-center gap-2">
+                <button
+                  id="use-catalog-pool-btn"
+                  type="button"
+                  title="Set Pitcher and Batter pool sizes from the built-in team signature catalog"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/40 transition cursor-pointer"
+                >
+                  Use Catalog Pool Sizes
+                </button>
+                <span class="text-xs font-semibold text-slate-400" id="pool-team-badge">NYY Pool</span>
+              </div>
             </div>
 
             <!-- Pack Type Selector -->
@@ -955,22 +1051,389 @@
       // Grade progression order for inline upgrades
       const GRADE_ORDER = ['Silver', 'Gold', 'Diamond', 'Black Diamond'];
 
-      // Pitcher position codes for automatic Pitcher/Batter classification
-      const PITCHER_POSITIONS = new Set(['SP', 'RP', 'CP', 'P', 'CL', 'MR', 'SU', 'LR']);
-
-      // localStorage keys
+      // localStorage persistence keys
       const STORAGE_KEYS = {
-        CARDS: 'mlb9i_sig_tracker_cards_v1',
         TEAM: 'mlb9i_sig_tracker_primary_team_v1',
+        CARDS: 'mlb9i_sig_tracker_cards_v1',
         ODDS_BY_TEAM: 'mlb9i_sig_tracker_odds_by_team_v1'
       };
 
+      // Pitcher position codes for automatic Pitcher/Batter classification
+      const PITCHER_POSITIONS = new Set(['SP', 'RP', 'CP', 'P', 'CL', 'MR', 'SU', 'LR']);
+
+      /**
+       * Built-in 30-Team Signature Card Database
+       * Format per entry: [Year, Player Name, Position]
+       * Covers iconic vintage/prime eras and modern MLB 9 Innings Signature rosters for all 30 teams.
+       */
+      const RAW_TEAM_SIG_ROSTER = {
+        ARI: [
+          ['2001', 'Randy Johnson', 'SP'], ['2002', 'Randy Johnson', 'SP'], ['2001', 'Curt Schilling', 'SP'],
+          ['2002', 'Curt Schilling', 'SP'], ['2007', 'Brandon Webb', 'SP'], ['2017', 'Zack Greinke', 'SP'],
+          ['2019', 'Zack Greinke', 'SP'], ['2023', 'Zac Gallen', 'SP'], ['2023', 'Merrill Kelly', 'SP'],
+          ['2024', 'Corbin Burnes', 'SP'], ['2011', 'J.J. Putz', 'RP'], ['2017', 'Archie Bradley', 'RP'],
+          ['2023', 'Paul Sewald', 'RP'], ['2023', 'Kevin Ginkel', 'RP'], ['2001', 'Luis Gonzalez', 'LF'],
+          ['2013', 'Paul Goldschmidt', '1B'], ['2015', 'Paul Goldschmidt', '1B'], ['2017', 'Paul Goldschmidt', '1B'],
+          ['2017', 'J.D. Martinez', 'RF'], ['2019', 'Ketel Marte', '2B'], ['2024', 'Ketel Marte', '2B'],
+          ['2023', 'Corbin Carroll', 'RF'], ['2023', 'Christian Walker', '1B'], ['2024', 'Christian Walker', '1B'],
+          ['2023', 'Gabriel Moreno', 'C'], ['2019', 'Eduardo Escobar', '3B'], ['2015', 'A.J. Pollock', 'CF']
+        ],
+        ATL: [
+          ['1995', 'Greg Maddux', 'SP'], ['1997', 'Greg Maddux', 'SP'], ['1998', 'Tom Glavine', 'SP'],
+          ['1996', 'John Smoltz', 'SP'], ['2020', 'Max Fried', 'SP'], ['2022', 'Max Fried', 'SP'],
+          ['2023', 'Spencer Strider', 'SP'], ['2024', 'Chris Sale', 'SP'], ['2024', 'Reynaldo Lopez', 'SP'],
+          ['2021', 'Charlie Morton', 'SP'], ['2013', 'Craig Kimbrel', 'RP'], ['2014', 'Craig Kimbrel', 'RP'],
+          ['2023', 'Raisel Iglesias', 'RP'], ['2024', 'Raisel Iglesias', 'RP'], ['2022', 'A.J. Minter', 'RP'],
+          ['1999', 'Chipper Jones', '3B'], ['2007', 'Chipper Jones', '3B'], ['1998', 'Andruw Jones', 'CF'],
+          ['2005', 'Andruw Jones', 'CF'], ['2020', 'Freddie Freeman', '1B'], ['2021', 'Freddie Freeman', '1B'],
+          ['2023', 'Ronald Acuna Jr.', 'RF'], ['2020', 'Ronald Acuna Jr.', 'CF'], ['2023', 'Matt Olson', '1B'],
+          ['2023', 'Austin Riley', '3B'], ['2022', 'Austin Riley', '3B'], ['2023', 'Ozzie Albies', '2B'],
+          ['2024', 'Marcell Ozuna', 'DH'], ['2023', 'Sean Murphy', 'C'], ['2022', 'Dansby Swanson', 'SS']
+        ],
+        BAL: [
+          ['1971', 'Jim Palmer', 'SP'], ['1975', 'Jim Palmer', 'SP'], ['1980', 'Steve Stone', 'SP'],
+          ['1989', 'Gregg Olson', 'RP'], ['2014', 'Zach Britton', 'RP'], ['2016', 'Zach Britton', 'RP'],
+          ['2023', 'Felix Bautista', 'RP'], ['2022', 'Felix Bautista', 'RP'], ['2023', 'Yennier Cano', 'RP'],
+          ['2023', 'Kyle Bradish', 'SP'], ['2024', 'Corbin Burnes', 'SP'], ['2024', 'Grayson Rodriguez', 'SP'],
+          ['2012', 'Jim Johnson', 'RP'], ['1991', 'Cal Ripken Jr.', 'SS'], ['1983', 'Cal Ripken Jr.', 'SS'],
+          ['1983', 'Eddie Murray', '1B'], ['1970', 'Brooks Robinson', '3B'], ['2013', 'Chris Davis', '1B'],
+          ['2016', 'Manny Machado', '3B'], ['2018', 'Manny Machado', 'SS'], ['2014', 'Adam Jones', 'CF'],
+          ['2014', 'Nelson Cruz', 'RF'], ['2023', 'Adley Rutschman', 'C'], ['2024', 'Gunnar Henderson', 'SS'],
+          ['2023', 'Gunnar Henderson', '3B'], ['2024', 'Anthony Santander', 'RF'], ['2021', 'Cedric Mullins', 'CF']
+        ],
+        BOS: [
+          ['1999', 'Pedro Martinez', 'SP'], ['2000', 'Pedro Martinez', 'SP'], ['1986', 'Roger Clemens', 'SP'],
+          ['1990', 'Roger Clemens', 'SP'], ['2004', 'Curt Schilling', 'SP'], ['2018', 'Chris Sale', 'SP'],
+          ['2017', 'Chris Sale', 'SP'], ['2007', 'Josh Beckett', 'SP'], ['2013', 'Jon Lester', 'SP'],
+          ['2024', 'Tanner Houck', 'SP'], ['2013', 'Koji Uehara', 'RP'], ['2007', 'Jonathan Papelbon', 'RP'],
+          ['2018', 'Craig Kimbrel', 'RP'], ['2023', 'Kenley Jansen', 'RP'], ['2004', 'Manny Ramirez', 'LF'],
+          ['2006', 'David Ortiz', 'DH'], ['2016', 'David Ortiz', 'DH'], ['2018', 'Mookie Betts', 'RF'],
+          ['2016', 'Mookie Betts', 'RF'], ['2018', 'J.D. Martinez', 'DH'], ['2021', 'Rafael Devers', '3B'],
+          ['2024', 'Rafael Devers', '3B'], ['2019', 'Xander Bogaerts', 'SS'], ['2021', 'Xander Bogaerts', 'SS'],
+          ['2008', 'Dustin Pedroia', '2B'], ['2011', 'Dustin Pedroia', '2B'], ['2024', 'Jarren Duran', 'CF']
+        ],
+        CHC: [
+          ['1971', 'Fergie Jenkins', 'SP'], ['1984', 'Rick Sutcliffe', 'SP'], ['1998', 'Kerry Wood', 'SP'],
+          ['2003', 'Mark Prior', 'SP'], ['2015', 'Jake Arrieta', 'SP'], ['2016', 'Jake Arrieta', 'SP'],
+          ['2016', 'Jon Lester', 'SP'], ['2016', 'Kyle Hendricks', 'SP'], ['2020', 'Yu Darvish', 'SP'],
+          ['2023', 'Justin Steele', 'SP'], ['2024', 'Shota Imanaga', 'SP'], ['2016', 'Aroldis Chapman', 'RP'],
+          ['2017', 'Wade Davis', 'RP'], ['2021', 'Craig Kimbrel', 'RP'], ['2015', 'Hector Rondon', 'RP'],
+          ['1969', 'Ernie Banks', '1B'], ['1970', 'Billy Williams', 'LF'], ['1984', 'Ryne Sandberg', '2B'],
+          ['1998', 'Sammy Sosa', 'RF'], ['2001', 'Sammy Sosa', 'RF'], ['2016', 'Kris Bryant', '3B'],
+          ['2016', 'Anthony Rizzo', '1B'], ['2018', 'Javier Baez', 'SS'], ['2023', 'Cody Bellinger', 'CF'],
+          ['2024', 'Ian Happ', 'LF'], ['2024', 'Seiya Suzuki', 'RF'], ['2023', 'Dansby Swanson', 'SS']
+        ],
+        CHW: [
+          ['1972', 'Wilbur Wood', 'SP'], ['1993', 'Jack McDowell', 'SP'], ['2005', 'Mark Buehrle', 'SP'],
+          ['2014', 'Chris Sale', 'SP'], ['2016', 'Chris Sale', 'SP'], ['2020', 'Lucas Giolito', 'SP'],
+          ['2021', 'Carlos Rodon', 'SP'], ['2022', 'Dylan Cease', 'SP'], ['2024', 'Garrett Crochet', 'SP'],
+          ['1990', 'Bobby Thigpen', 'RP'], ['2021', 'Liam Hendriks', 'RP'], ['2022', 'Liam Hendriks', 'RP'],
+          ['2014', 'David Robertson', 'RP'], ['2005', 'Bobby Jenks', 'RP'], ['1994', 'Frank Thomas', '1B'],
+          ['1997', 'Frank Thomas', '1B'], ['2000', 'Frank Thomas', 'DH'], ['2005', 'Paul Konerko', '1B'],
+          ['2010', 'Paul Konerko', '1B'], ['2014', 'Jose Abreu', '1B'], ['2020', 'Jose Abreu', '1B'],
+          ['2020', 'Tim Anderson', 'SS'], ['2023', 'Luis Robert Jr.', 'CF'], ['2021', 'Yoan Moncada', '3B'],
+          ['2020', 'Eloy Jimenez', 'LF'], ['2006', 'Jermaine Dye', 'RF'], ['2000', 'Magglio Ordonez', 'RF']
+        ],
+        CIN: [
+          ['1976', 'Gary Nolan', 'SP'], ['1988', 'Tom Browning', 'SP'], ['2012', 'Johnny Cueto', 'SP'],
+          ['2014', 'Johnny Cueto', 'SP'], ['2020', 'Trevor Bauer', 'SP'], ['2020', 'Sonny Gray', 'SP'],
+          ['2021', 'Luis Castillo', 'SP'], ['2024', 'Hunter Greene', 'SP'], ['2012', 'Aroldis Chapman', 'RP'],
+          ['2014', 'Aroldis Chapman', 'RP'], ['2018', 'Raisel Iglesias', 'RP'], ['2023', 'Alexis Diaz', 'RP'],
+          ['1975', 'Joe Morgan', '2B'], ['1976', 'Joe Morgan', '2B'], ['1972', 'Johnny Bench', 'C'],
+          ['1975', 'Johnny Bench', 'C'], ['1977', 'George Foster', 'LF'], ['1990', 'Barry Larkin', 'SS'],
+          ['1996', 'Barry Larkin', 'SS'], ['2010', 'Joey Votto', '1B'], ['2017', 'Joey Votto', '1B'],
+          ['2018', 'Eugenio Suarez', '3B'], ['2021', 'Nick Castellanos', 'RF'], ['2021', 'Jonathan India', '2B'],
+          ['2024', 'Elly De La Cruz', 'SS'], ['2023', 'Spencer Steer', '1B'], ['2024', 'Tyler Stephenson', 'C']
+        ],
+        CLE: [
+          ['1972', 'Gaylord Perry', 'SP'], ['2007', 'CC Sabathia', 'SP'], ['2008', 'Cliff Lee', 'SP'],
+          ['2014', 'Corey Kluber', 'SP'], ['2017', 'Corey Kluber', 'SP'], ['2018', 'Trevor Bauer', 'SP'],
+          ['2018', 'Carlos Carrasco', 'SP'], ['2020', 'Shane Bieber', 'SP'], ['2022', 'Shane Bieber', 'SP'],
+          ['2024', 'Tanner Bibee', 'SP'], ['2016', 'Andrew Miller', 'RP'], ['2014', 'Cody Allen', 'RP'],
+          ['2022', 'Emmanuel Clase', 'RP'], ['2024', 'Emmanuel Clase', 'RP'], ['1995', 'Albert Belle', 'LF'],
+          ['1999', 'Manny Ramirez', 'RF'], ['1996', 'Jim Thome', '1B'], ['2002', 'Jim Thome', '1B'],
+          ['1999', 'Roberto Alomar', '2B'], ['1995', 'Kenny Lofton', 'CF'], ['2017', 'Francisco Lindor', 'SS'],
+          ['2018', 'Francisco Lindor', 'SS'], ['2020', 'Jose Ramirez', '3B'], ['2024', 'Jose Ramirez', '3B'],
+          ['2022', 'Andres Gimenez', '2B'], ['2024', 'Steven Kwan', 'LF'], ['2024', 'Josh Naylor', '1B']
+        ],
+        COL: [
+          ['2010', 'Ubaldo Jimenez', 'SP'], ['2018', 'Kyle Freeland', 'SP'], ['2018', 'German Marquez', 'SP'],
+          ['2021', 'German Marquez', 'SP'], ['2015', 'Jorge De La Rosa', 'SP'], ['2007', 'Matt Holliday', 'LF'],
+          ['2017', 'Greg Holland', 'RP'], ['2018', 'Adam Ottavino', 'RP'], ['2019', 'Scott Oberg', 'RP'],
+          ['2022', 'Daniel Bard', 'RP'], ['2023', 'Justin Lawrence', 'RP'], ['1997', 'Larry Walker', 'RF'],
+          ['1999', 'Larry Walker', 'RF'], ['2000', 'Todd Helton', '1B'], ['2003', 'Todd Helton', '1B'],
+          ['1996', 'Andres Galarraga', '1B'], ['2010', 'Carlos Gonzalez', 'LF'], ['2016', 'Carlos Gonzalez', 'RF'],
+          ['2011', 'Troy Tulowitzki', 'SS'], ['2014', 'Troy Tulowitzki', 'SS'], ['2016', 'Nolan Arenado', '3B'],
+          ['2018', 'Nolan Arenado', '3B'], ['2017', 'Charlie Blackmon', 'CF'], ['2019', 'Trevor Story', 'SS'],
+          ['2024', 'Ezequiel Tovar', 'SS'], ['2024', 'Brenton Doyle', 'CF'], ['2023', 'Ryan McMahon', '3B']
+        ],
+        DET: [
+          ['1968', 'Denny McLain', 'SP'], ['1984', 'Jack Morris', 'SP'], ['2011', 'Justin Verlander', 'SP'],
+          ['2012', 'Justin Verlander', 'SP'], ['2013', 'Max Scherzer', 'SP'], ['2014', 'Max Scherzer', 'SP'],
+          ['2014', 'David Price', 'SP'], ['2024', 'Tarik Skubal', 'SP'], ['2023', 'Tarik Skubal', 'SP'],
+          ['1984', 'Willie Hernandez', 'RP'], ['2011', 'Jose Valverde', 'RP'], ['2021', 'Gregory Soto', 'RP'],
+          ['2023', 'Alex Lange', 'RP'], ['2024', 'Jason Foley', 'RP'], ['1961', 'Al Kaline', 'RF'],
+          ['1984', 'Alan Trammell', 'SS'], ['1984', 'Lou Whitaker', '2B'], ['2012', 'Miguel Cabrera', '3B'],
+          ['2013', 'Miguel Cabrera', '3B'], ['2012', 'Prince Fielder', '1B'], ['2014', 'Victor Martinez', 'DH'],
+          ['2016', 'J.D. Martinez', 'RF'], ['2014', 'Ian Kinsler', '2B'], ['2018', 'Nick Castellanos', 'RF'],
+          ['2024', 'Riley Greene', 'LF'], ['2024', 'Kerry Carpenter', 'RF'], ['2023', 'Spencer Torkelson', '1B']
+        ],
+        HOU: [
+          ['1979', 'J.R. Richard', 'SP'], ['1986', 'Mike Scott', 'SP'], ['1998', 'Randy Johnson', 'SP'],
+          ['2004', 'Roger Clemens', 'SP'], ['2005', 'Roy Oswalt', 'SP'], ['2015', 'Dallas Keuchel', 'SP'],
+          ['2018', 'Justin Verlander', 'SP'], ['2019', 'Justin Verlander', 'SP'], ['2022', 'Justin Verlander', 'SP'],
+          ['2019', 'Gerrit Cole', 'SP'], ['2022', 'Framber Valdez', 'SP'], ['2024', 'Framber Valdez', 'SP'],
+          ['2022', 'Cristian Javier', 'SP'], ['1999', 'Billy Wagner', 'RP'], ['2005', 'Brad Lidge', 'RP'],
+          ['2019', 'Roberto Osuna', 'RP'], ['2022', 'Ryan Pressly', 'RP'], ['2024', 'Josh Hader', 'RP'],
+          ['1994', 'Jeff Bagwell', '1B'], ['1999', 'Jeff Bagwell', '1B'], ['1997', 'Craig Biggio', '2B'],
+          ['2004', 'Lance Berkman', 'LF'], ['2017', 'Jose Altuve', '2B'], ['2022', 'Jose Altuve', '2B'],
+          ['2019', 'Alex Bregman', '3B'], ['2017', 'Carlos Correa', 'SS'], ['2017', 'George Springer', 'CF'],
+          ['2022', 'Yordan Alvarez', 'DH'], ['2024', 'Yordan Alvarez', 'LF'], ['2023', 'Kyle Tucker', 'RF']
+        ],
+        KC: [
+          ['1985', 'Bret Saberhagen', 'SP'], ['1989', 'Bret Saberhagen', 'SP'], ['2009', 'Zack Greinke', 'SP'],
+          ['2015', 'Johnny Cueto', 'SP'], ['2014', 'James Shields', 'SP'], ['2024', 'Seth Lugo', 'SP'],
+          ['2024', 'Cole Ragans', 'SP'], ['2024', 'Brady Singer', 'SP'], ['1984', 'Dan Quisenberry', 'RP'],
+          ['2014', 'Wade Davis', 'RP'], ['2015', 'Wade Davis', 'RP'], ['2014', 'Greg Holland', 'RP'],
+          ['2015', 'Kelvin Herrera', 'RP'], ['2024', 'Lucas Erceg', 'RP'], ['1980', 'George Brett', '3B'],
+          ['1985', 'George Brett', '3B'], ['1989', 'Bo Jackson', 'LF'], ['2000', 'Mike Sweeney', '1B'],
+          ['2015', 'Salvador Perez', 'C'], ['2021', 'Salvador Perez', 'C'], ['2015', 'Lorenzo Cain', 'CF'],
+          ['2014', 'Alex Gordon', 'LF'], ['2015', 'Eric Hosmer', '1B'], ['2015', 'Mike Moustakas', '3B'],
+          ['2024', 'Bobby Witt Jr.', 'SS'], ['2023', 'Bobby Witt Jr.', 'SS'], ['2024', 'Vinnie Pasquantino', '1B']
+        ],
+        LAA: [
+          ['1973', 'Nolan Ryan', 'SP'], ['1977', 'Nolan Ryan', 'SP'], ['1991', 'Jim Abbott', 'SP'],
+          ['2004', 'Bartolo Colon', 'SP'], ['2011', 'Jered Weaver', 'SP'], ['2021', 'Shohei Ohtani', 'SP'],
+          ['2022', 'Shohei Ohtani', 'SP'], ['2023', 'Shohei Ohtani', 'SP'], ['2002', 'Francisco Rodriguez', 'RP'],
+          ['2008', 'Francisco Rodriguez', 'RP'], ['2002', 'Troy Percival', 'RP'], ['2021', 'Raisel Iglesias', 'RP'],
+          ['2023', 'Carlos Estevez', 'RP'], ['2002', 'Vladimir Guerrero', 'RF'], ['2004', 'Vladimir Guerrero', 'RF'],
+          ['2002', 'Garret Anderson', 'LF'], ['2002', 'Troy Glaus', '3B'], ['2014', 'Mike Trout', 'CF'],
+          ['2018', 'Mike Trout', 'CF'], ['2019', 'Mike Trout', 'CF'], ['2022', 'Mike Trout', 'CF'],
+          ['2021', 'Shohei Ohtani', 'DH'], ['2023', 'Shohei Ohtani', 'DH'], ['2017', 'Andrelton Simmons', 'SS'],
+          ['2024', 'Zach Neto', 'SS'], ['2024', 'Logan O\'Hoppe', 'C'], ['2022', 'Taylor Ward', 'RF']
+        ],
+        LAD: [
+          ['1965', 'Sandy Koufax', 'SP'], ['1966', 'Sandy Koufax', 'SP'], ['1965', 'Don Drysdale', 'SP'],
+          ['1981', 'Fernando Valenzuela', 'SP'], ['1988', 'Orel Hershiser', 'SP'], ['2014', 'Clayton Kershaw', 'SP'],
+          ['2015', 'Clayton Kershaw', 'SP'], ['2016', 'Clayton Kershaw', 'SP'], ['2015', 'Zack Greinke', 'SP'],
+          ['2020', 'Walker Buehler', 'SP'], ['2021', 'Julio Urias', 'SP'], ['2024', 'Tyler Glasnow', 'SP'],
+          ['2024', 'Yoshinobu Yamamoto', 'SP'], ['2003', 'Eric Gagne', 'RP'], ['2017', 'Kenley Jansen', 'RP'],
+          ['2021', 'Blake Treinen', 'RP'], ['2024', 'Evan Phillips', 'RP'], ['1955', 'Jackie Robinson', '2B'],
+          ['1955', 'Duke Snider', 'CF'], ['1988', 'Kirk Gibson', 'LF'], ['1996', 'Mike Piazza', 'C'],
+          ['2011', 'Matt Kemp', 'CF'], ['2019', 'Cody Bellinger', 'RF'], ['2020', 'Mookie Betts', 'RF'],
+          ['2023', 'Mookie Betts', 'RF'], ['2022', 'Freddie Freeman', '1B'], ['2023', 'Freddie Freeman', '1B'],
+          ['2024', 'Shohei Ohtani', 'DH'], ['2022', 'Trea Turner', 'SS'], ['2023', 'Will Smith', 'C']
+        ],
+        MIA: [
+          ['1997', 'Kevin Brown', 'SP'], ['2003', 'Josh Beckett', 'SP'], ['2005', 'Dontrelle Willis', 'SP'],
+          ['2014', 'Jose Fernandez', 'SP'], ['2016', 'Jose Fernandez', 'SP'], ['2022', 'Sandy Alcantara', 'SP'],
+          ['2021', 'Sandy Alcantara', 'SP'], ['2023', 'Jesus Luzardo', 'SP'], ['2023', 'Eury Perez', 'SP'],
+          ['1997', 'Robb Nen', 'RP'], ['2023', 'Tanner Scott', 'RP'], ['2024', 'Tanner Scott', 'RP'],
+          ['1997', 'Gary Sheffield', 'RF'], ['2003', 'Ivan Rodriguez', 'C'], ['2006', 'Miguel Cabrera', '3B'],
+          ['2008', 'Hanley Ramirez', 'SS'], ['2009', 'Hanley Ramirez', 'SS'], ['2014', 'Giancarlo Stanton', 'RF'],
+          ['2017', 'Giancarlo Stanton', 'RF'], ['2016', 'Christian Yelich', 'LF'], ['2017', 'Marcell Ozuna', 'LF'],
+          ['2017', 'J.T. Realmuto', 'C'], ['2022', 'Jazz Chisholm Jr.', '2B'], ['2023', 'Luis Arraez', '2B'],
+          ['2023', 'Jorge Soler', 'DH'], ['2024', 'Jake Burger', '3B']
+        ],
+        MIL: [
+          ['1982', 'Rollie Fingers', 'RP'], ['1987', 'Teddy Higuera', 'SP'], ['2008', 'CC Sabathia', 'SP'],
+          ['2011', 'Zack Greinke', 'SP'], ['2021', 'Corbin Burnes', 'SP'], ['2022', 'Corbin Burnes', 'SP'],
+          ['2021', 'Brandon Woodruff', 'SP'], ['2023', 'Freddy Peralta', 'SP'], ['2018', 'Josh Hader', 'RP'],
+          ['2021', 'Josh Hader', 'RP'], ['2022', 'Devin Williams', 'RP'], ['2023', 'Devin Williams', 'RP'],
+          ['1982', 'Robin Yount', 'SS'], ['1989', 'Robin Yount', 'CF'], ['1987', 'Paul Molitor', 'DH'],
+          ['2009', 'Prince Fielder', '1B'], ['2011', 'Prince Fielder', '1B'], ['2011', 'Ryan Braun', 'LF'],
+          ['2012', 'Ryan Braun', 'LF'], ['2018', 'Christian Yelich', 'LF'], ['2019', 'Christian Yelich', 'RF'],
+          ['2023', 'William Contreras', 'C'], ['2024', 'William Contreras', 'C'], ['2024', 'Willy Adames', 'SS'],
+          ['2024', 'Jackson Chourio', 'RF'], ['2024', 'Brice Turang', '2B']
+        ],
+        MIN: [
+          ['1991', 'Jack Morris', 'SP'], ['2004', 'Johan Santana', 'SP'], ['2006', 'Johan Santana', 'SP'],
+          ['2019', 'Jose Berrios', 'SP'], ['2023', 'Sonny Gray', 'SP'], ['2023', 'Pablo Lopez', 'SP'],
+          ['2024', 'Joe Ryan', 'SP'], ['2004', 'Joe Nathan', 'RP'], ['2006', 'Joe Nathan', 'RP'],
+          ['2023', 'Jhoan Duran', 'RP'], ['2024', 'Griffin Jax', 'RP'], ['1965', 'Harmon Killebrew', '3B'],
+          ['1977', 'Rod Carew', '1B'], ['1988', 'Kirby Puckett', 'CF'], ['1991', 'Kirby Puckett', 'CF'],
+          ['2006', 'Justin Morneau', '1B'], ['2009', 'Joe Mauer', 'C'], ['2010', 'Joe Mauer', 'C'],
+          ['2019', 'Nelson Cruz', 'DH'], ['2019', 'Jorge Polanco', 'SS'], ['2021', 'Byron Buxton', 'CF'],
+          ['2022', 'Carlos Correa', 'SS'], ['2024', 'Carlos Correa', 'SS'], ['2024', 'Royce Lewis', '3B'],
+          ['2022', 'Luis Arraez', '1B']
+        ],
+        NYM: [
+          ['1969', 'Tom Seaver', 'SP'], ['1971', 'Tom Seaver', 'SP'], ['1985', 'Dwight Gooden', 'SP'],
+          ['1986', 'Ron Darling', 'SP'], ['2015', 'Jacob deGrom', 'SP'], ['2018', 'Jacob deGrom', 'SP'],
+          ['2019', 'Jacob deGrom', 'SP'], ['2021', 'Jacob deGrom', 'SP'], ['2015', 'Matt Harvey', 'SP'],
+          ['2016', 'Noah Syndergaard', 'SP'], ['2022', 'Max Scherzer', 'SP'], ['2023', 'Kodai Senga', 'SP'],
+          ['2024', 'Sean Manaea', 'SP'], ['2015', 'Jeurys Familia', 'RP'], ['2022', 'Edwin Diaz', 'RP'],
+          ['2024', 'Edwin Diaz', 'RP'], ['1986', 'Keith Hernandez', '1B'], ['1986', 'Gary Carter', 'C'],
+          ['1987', 'Darryl Strawberry', 'RF'], ['2000', 'Mike Piazza', 'C'], ['2007', 'David Wright', '3B'],
+          ['2008', 'David Wright', '3B'], ['2006', 'Carlos Beltran', 'CF'], ['2015', 'Yoenis Cespedes', 'LF'],
+          ['2019', 'Pete Alonso', '1B'], ['2022', 'Pete Alonso', '1B'], ['2024', 'Francisco Lindor', 'SS'],
+          ['2023', 'Francisco Lindor', 'SS'], ['2022', 'Jeff McNeil', '2B'], ['2024', 'Brandon Nimmo', 'LF']
+        ],
+        NYY: [
+          ['1961', 'Whitey Ford', 'SP'], ['1978', 'Ron Guidry', 'SP'], ['1998', 'David Wells', 'SP'],
+          ['2001', 'Mike Mussina', 'SP'], ['2009', 'CC Sabathia', 'SP'], ['2017', 'Luis Severino', 'SP'],
+          ['2022', 'Gerrit Cole', 'SP'], ['2023', 'Gerrit Cole', 'SP'], ['2022', 'Nestor Cortes', 'SP'],
+          ['2024', 'Carlos Rodon', 'SP'], ['2024', 'Luis Gil', 'SP'], ['2004', 'Mariano Rivera', 'RP'],
+          ['2008', 'Mariano Rivera', 'RP'], ['2014', 'Dellin Betances', 'RP'], ['2018', 'Aroldis Chapman', 'RP'],
+          ['2022', 'Clay Holmes', 'RP'], ['2024', 'Luke Weaver', 'RP'], ['1927', 'Babe Ruth', 'RF'],
+          ['1927', 'Lou Gehrig', '1B'], ['1956', 'Mickey Mantle', 'CF'], ['1961', 'Roger Maris', 'RF'],
+          ['1985', 'Don Mattingly', '1B'], ['1999', 'Derek Jeter', 'SS'], ['2009', 'Derek Jeter', 'SS'],
+          ['2007', 'Alex Rodriguez', '3B'], ['2009', 'Mark Teixeira', '1B'], ['2011', 'Robinson Cano', '2B'],
+          ['2017', 'Aaron Judge', 'RF'], ['2022', 'Aaron Judge', 'RF'], ['2024', 'Aaron Judge', 'CF'],
+          ['2024', 'Juan Soto', 'RF'], ['2020', 'DJ LeMahieu', '2B'], ['2021', 'Giancarlo Stanton', 'DH']
+        ],
+        ATH: [
+          ['1971', 'Vida Blue', 'SP'], ['1974', 'Catfish Hunter', 'SP'], ['1990', 'Bob Welch', 'SP'],
+          ['2002', 'Barry Zito', 'SP'], ['2002', 'Tim Hudson', 'SP'], ['2002', 'Mark Mulder', 'SP'],
+          ['2014', 'Sonny Gray', 'SP'], ['2020', 'Chris Bassitt', 'SP'], ['1990', 'Dennis Eckersley', 'RP'],
+          ['1992', 'Dennis Eckersley', 'RP'], ['2019', 'Liam Hendriks', 'RP'], ['2020', 'Liam Hendriks', 'RP'],
+          ['2024', 'Mason Miller', 'RP'], ['1980', 'Rickey Henderson', 'LF'], ['1990', 'Rickey Henderson', 'LF'],
+          ['1988', 'Jose Canseco', 'RF'], ['1996', 'Mark McGwire', '1B'], ['2000', 'Jason Giambi', '1B'],
+          ['2002', 'Miguel Tejada', 'SS'], ['2003', 'Eric Chavez', '3B'], ['2014', 'Josh Donaldson', '3B'],
+          ['2019', 'Matt Chapman', '3B'], ['2021', 'Matt Olson', '1B'], ['2019', 'Marcus Semien', '2B'],
+          ['2024', 'Brent Rooker', 'DH'], ['2024', 'Lawrence Butler', 'RF']
+        ],
+        PHI: [
+          ['1972', 'Steve Carlton', 'SP'], ['1980', 'Steve Carlton', 'SP'], ['2010', 'Roy Halladay', 'SP'],
+          ['2011', 'Roy Halladay', 'SP'], ['2011', 'Cliff Lee', 'SP'], ['2011', 'Cole Hamels', 'SP'],
+          ['2018', 'Aaron Nola', 'SP'], ['2022', 'Aaron Nola', 'SP'], ['2021', 'Zack Wheeler', 'SP'],
+          ['2024', 'Zack Wheeler', 'SP'], ['2024', 'Cristopher Sanchez', 'SP'], ['2008', 'Brad Lidge', 'RP'],
+          ['2023', 'Jose Alvarado', 'RP'], ['2024', 'Jeff Hoffman', 'RP'], ['2024', 'Matt Strahm', 'RP'],
+          ['1980', 'Mike Schmidt', '3B'], ['1981', 'Mike Schmidt', '3B'], ['2006', 'Ryan Howard', '1B'],
+          ['2007', 'Jimmy Rollins', 'SS'], ['2008', 'Chase Utley', '2B'], ['2021', 'Bryce Harper', 'RF'],
+          ['2024', 'Bryce Harper', '1B'], ['2023', 'Trea Turner', 'SS'], ['2022', 'Kyle Schwarber', 'LF'],
+          ['2024', 'Kyle Schwarber', 'DH'], ['2022', 'J.T. Realmuto', 'C'], ['2024', 'Alec Bohm', '3B']
+        ],
+        PIT: [
+          ['1979', 'Bert Blyleven', 'SP'], ['1990', 'Doug Drabek', 'SP'], ['2013', 'Francisco Liriano', 'SP'],
+          ['2015', 'Gerrit Cole', 'SP'], ['2018', 'Jameson Taillon', 'SP'], ['2023', 'Mitch Keller', 'SP'],
+          ['2024', 'Paul Skenes', 'SP'], ['2024', 'Jared Jones', 'SP'], ['1979', 'Kent Tekulve', 'RP'],
+          ['2013', 'Jason Grilli', 'RP'], ['2015', 'Mark Melancon', 'RP'], ['2022', 'David Bednar', 'RP'],
+          ['2023', 'David Bednar', 'RP'], ['1966', 'Roberto Clemente', 'RF'], ['1971', 'Willie Stargell', 'LF'],
+          ['1979', 'Dave Parker', 'RF'], ['1992', 'Barry Bonds', 'LF'], ['2004', 'Jason Bay', 'LF'],
+          ['2013', 'Andrew McCutchen', 'CF'], ['2014', 'Andrew McCutchen', 'CF'], ['2015', 'Starling Marte', 'LF'],
+          ['2019', 'Josh Bell', '1B'], ['2021', 'Bryan Reynolds', 'CF'], ['2024', 'Bryan Reynolds', 'LF'],
+          ['2024', 'Oneil Cruz', 'SS'], ['2023', 'Ke\'Bryan Hayes', '3B']
+        ],
+        SD: [
+          ['1976', 'Randy Jones', 'SP'], ['2007', 'Jake Peavy', 'SP'], ['2021', 'Yu Darvish', 'SP'],
+          ['2022', 'Yu Darvish', 'SP'], ['2021', 'Joe Musgrove', 'SP'], ['2023', 'Blake Snell', 'SP'],
+          ['2024', 'Dylan Cease', 'SP'], ['2024', 'Michael King', 'SP'], ['1998', 'Trevor Hoffman', 'RP'],
+          ['2006', 'Trevor Hoffman', 'RP'], ['2020', 'Drew Pomeranz', 'RP'], ['2023', 'Josh Hader', 'RP'],
+          ['2024', 'Robert Suarez', 'RP'], ['1994', 'Tony Gwynn', 'RF'], ['1997', 'Tony Gwynn', 'RF'],
+          ['1984', 'Steve Garvey', '1B'], ['1996', 'Ken Caminiti', '3B'], ['2010', 'Adrian Gonzalez', '1B'],
+          ['2020', 'Manny Machado', '3B'], ['2022', 'Manny Machado', '3B'], ['2021', 'Fernando Tatis Jr.', 'SS'],
+          ['2023', 'Fernando Tatis Jr.', 'RF'], ['2023', 'Juan Soto', 'LF'], ['2023', 'Ha-Seong Kim', '2B'],
+          ['2024', 'Jackson Merrill', 'CF'], ['2024', 'Jurickson Profar', 'LF']
+        ],
+        SF: [
+          ['1965', 'Juan Marichal', 'SP'], ['1966', 'Juan Marichal', 'SP'], ['2010', 'Tim Lincecum', 'SP'],
+          ['2009', 'Tim Lincecum', 'SP'], ['2012', 'Matt Cain', 'SP'], ['2014', 'Madison Bumgarner', 'SP'],
+          ['2016', 'Madison Bumgarner', 'SP'], ['2021', 'Kevin Gausman', 'SP'], ['2021', 'Logan Webb', 'SP'],
+          ['2023', 'Logan Webb', 'SP'], ['2024', 'Blake Snell', 'SP'], ['2010', 'Brian Wilson', 'RP'],
+          ['2014', 'Santiago Casilla', 'RP'], ['2021', 'Tyler Rogers', 'RP'], ['2023', 'Camilo Doval', 'RP'],
+          ['1965', 'Willie Mays', 'CF'], ['1969', 'Willie McCovey', '1B'], ['1989', 'Will Clark', '1B'],
+          ['2001', 'Barry Bonds', 'LF'], ['2004', 'Barry Bonds', 'LF'], ['2000', 'Jeff Kent', '2B'],
+          ['2012', 'Buster Posey', 'C'], ['2021', 'Buster Posey', 'C'], ['2021', 'Brandon Crawford', 'SS'],
+          ['2021', 'Brandon Belt', '1B'], ['2024', 'Matt Chapman', '3B'], ['2024', 'Heliot Ramos', 'LF']
+        ],
+        SEA: [
+          ['1995', 'Randy Johnson', 'SP'], ['1997', 'Randy Johnson', 'SP'], ['2001', 'Freddy Garcia', 'SP'],
+          ['2010', 'Felix Hernandez', 'SP'], ['2014', 'Felix Hernandez', 'SP'], ['2018', 'James Paxton', 'SP'],
+          ['2022', 'Robbie Ray', 'SP'], ['2023', 'Luis Castillo', 'SP'], ['2024', 'Logan Gilbert', 'SP'],
+          ['2024', 'George Kirby', 'SP'], ['2001', 'Kazuhiro Sasaki', 'RP'], ['2018', 'Edwin Diaz', 'RP'],
+          ['2022', 'Paul Sewald', 'RP'], ['2024', 'Andres Munoz', 'RP'], ['1997', 'Ken Griffey Jr.', 'CF'],
+          ['1996', 'Ken Griffey Jr.', 'CF'], ['1995', 'Edgar Martinez', 'DH'], ['2000', 'Alex Rodriguez', 'SS'],
+          ['2001', 'Ichiro Suzuki', 'RF'], ['2004', 'Ichiro Suzuki', 'RF'], ['2001', 'Bret Boone', '2B'],
+          ['2014', 'Robinson Cano', '2B'], ['2016', 'Nelson Cruz', 'DH'], ['2014', 'Kyle Seager', '3B'],
+          ['2022', 'Julio Rodriguez', 'CF'], ['2023', 'Julio Rodriguez', 'CF'], ['2024', 'Cal Raleigh', 'C']
+        ],
+        STL: [
+          ['1968', 'Bob Gibson', 'SP'], ['1970', 'Bob Gibson', 'SP'], ['2004', 'Chris Carpenter', 'SP'],
+          ['2009', 'Chris Carpenter', 'SP'], ['2011', 'Adam Wainwright', 'SP'], ['2013', 'Adam Wainwright', 'SP'],
+          ['2015', 'Carlos Martinez', 'SP'], ['2019', 'Jack Flaherty', 'SP'], ['2024', 'Sonny Gray', 'SP'],
+          ['1982', 'Bruce Sutter', 'RP'], ['2004', 'Jason Isringhausen', 'RP'], ['2013', 'Trevor Rosenthal', 'RP'],
+          ['2022', 'Ryan Helsley', 'RP'], ['2024', 'Ryan Helsley', 'RP'], ['1948', 'Stan Musial', 'LF'],
+          ['1967', 'Lou Brock', 'LF'], ['1987', 'Ozzie Smith', 'SS'], ['1998', 'Mark McGwire', '1B'],
+          ['2004', 'Jim Edmonds', 'CF'], ['2004', 'Scott Rolen', '3B'], ['2006', 'Albert Pujols', '1B'],
+          ['2009', 'Albert Pujols', '1B'], ['2011', 'Yadier Molina', 'C'], ['2011', 'Matt Holliday', 'LF'],
+          ['2022', 'Paul Goldschmidt', '1B'], ['2022', 'Nolan Arenado', '3B'], ['2024', 'Masyn Winn', 'SS']
+        ],
+        TB: [
+          ['2008', 'James Shields', 'SP'], ['2010', 'David Price', 'SP'], ['2012', 'David Price', 'SP'],
+          ['2014', 'Chris Archer', 'SP'], ['2018', 'Blake Snell', 'SP'], ['2019', 'Charlie Morton', 'SP'],
+          ['2020', 'Tyler Glasnow', 'SP'], ['2022', 'Shane McClanahan', 'SP'], ['2023', 'Zach Eflin', 'SP'],
+          ['2012', 'Fernando Rodney', 'RP'], ['2020', 'Nick Anderson', 'RP'], ['2023', 'Pete Fairbanks', 'RP'],
+          ['2024', 'Jason Adam', 'RP'], ['2008', 'Carlos Pena', '1B'], ['2008', 'Carl Crawford', 'LF'],
+          ['2010', 'Evan Longoria', '3B'], ['2013', 'Evan Longoria', '3B'], ['2011', 'Ben Zobrist', '2B'],
+          ['2019', 'Austin Meadows', 'LF'], ['2021', 'Brandon Lowe', '2B'], ['2021', 'Randy Arozarena', 'LF'],
+          ['2023', 'Randy Arozarena', 'LF'], ['2023', 'Yandy Diaz', '1B'], ['2023', 'Isaac Paredes', '3B'],
+          ['2024', 'Junior Caminero', '3B']
+        ],
+        TEX: [
+          ['1989', 'Nolan Ryan', 'SP'], ['2010', 'Cliff Lee', 'SP'], ['2012', 'Yu Darvish', 'SP'],
+          ['2013', 'Yu Darvish', 'SP'], ['2015', 'Cole Hamels', 'SP'], ['2019', 'Lance Lynn', 'SP'],
+          ['2023', 'Nathan Eovaldi', 'SP'], ['2023', 'Jordan Montgomery', 'SP'], ['2010', 'Neftali Feliz', 'RP'],
+          ['2015', 'Shawn Tolleson', 'RP'], ['2021', 'Ian Kennedy', 'RP'], ['2024', 'Kirby Yates', 'RP'],
+          ['1996', 'Juan Gonzalez', 'RF'], ['1999', 'Ivan Rodriguez', 'C'], ['2002', 'Alex Rodriguez', 'SS'],
+          ['2004', 'Mark Teixeira', '1B'], ['2006', 'Michael Young', 'SS'], ['2010', 'Josh Hamilton', 'LF'],
+          ['2012', 'Josh Hamilton', 'CF'], ['2011', 'Adrian Beltre', '3B'], ['2016', 'Adrian Beltre', '3B'],
+          ['2011', 'Nelson Cruz', 'RF'], ['2023', 'Corey Seager', 'SS'], ['2024', 'Corey Seager', 'SS'],
+          ['2023', 'Marcus Semien', '2B'], ['2023', 'Adolis Garcia', 'RF'], ['2024', 'Wyatt Langford', 'LF']
+        ],
+        TOR: [
+          ['1985', 'Dave Stieb', 'SP'], ['1996', 'Pat Hentgen', 'SP'], ['2003', 'Roy Halladay', 'SP'],
+          ['2008', 'Roy Halladay', 'SP'], ['2015', 'David Price', 'SP'], ['2016', 'Aaron Sanchez', 'SP'],
+          ['2020', 'Hyun Jin Ryu', 'SP'], ['2021', 'Robbie Ray', 'SP'], ['2022', 'Alek Manoah', 'SP'],
+          ['2023', 'Kevin Gausman', 'SP'], ['2023', 'Chris Bassitt', 'SP'], ['2024', 'Jose Berrios', 'SP'],
+          ['1993', 'Duane Ward', 'RP'], ['2016', 'Roberto Osuna', 'RP'], ['2022', 'Jordan Romano', 'RP'],
+          ['2023', 'Jordan Romano', 'RP'], ['1993', 'Joe Carter', 'RF'], ['1993', 'John Olerud', '1B'],
+          ['2000', 'Carlos Delgado', '1B'], ['2003', 'Carlos Delgado', '1B'], ['2011', 'Jose Bautista', 'RF'],
+          ['2015', 'Jose Bautista', 'RF'], ['2012', 'Edwin Encarnacion', '1B'], ['2015', 'Josh Donaldson', '3B'],
+          ['2021', 'Vladimir Guerrero Jr.', '1B'], ['2024', 'Vladimir Guerrero Jr.', '1B'], ['2021', 'Marcus Semien', '2B'],
+          ['2022', 'Bo Bichette', 'SS'], ['2024', 'Daulton Varsho', 'CF']
+        ],
+        WSH: [
+          ['2012', 'Gio Gonzalez', 'SP'], ['2013', 'Jordan Zimmermann', 'SP'], ['2014', 'Stephen Strasburg', 'SP'],
+          ['2017', 'Stephen Strasburg', 'SP'], ['2019', 'Stephen Strasburg', 'SP'], ['2016', 'Max Scherzer', 'SP'],
+          ['2017', 'Max Scherzer', 'SP'], ['2019', 'Max Scherzer', 'SP'], ['2019', 'Patrick Corbin', 'SP'],
+          ['2024', 'MacKenzie Gore', 'SP'], ['2014', 'Drew Storen', 'RP'], ['2018', 'Sean Doolittle', 'RP'],
+          ['2023', 'Kyle Finnegan', 'RP'], ['2024', 'Kyle Finnegan', 'RP'], ['2006', 'Alfonso Soriano', 'LF'],
+          ['2009', 'Ryan Zimmerman', '3B'], ['2017', 'Ryan Zimmerman', '1B'], ['2015', 'Bryce Harper', 'RF'],
+          ['2018', 'Bryce Harper', 'RF'], ['2017', 'Daniel Murphy', '2B'], ['2019', 'Anthony Rendon', '3B'],
+          ['2019', 'Trea Turner', 'SS'], ['2021', 'Trea Turner', 'SS'], ['2019', 'Juan Soto', 'LF'],
+          ['2020', 'Juan Soto', 'RF'], ['2021', 'Juan Soto', 'RF'], ['2024', 'CJ Abrams', 'SS'],
+          ['2024', 'James Wood', 'LF']
+        ]
+      };
+
+      /**
+       * Helper: Build normalized catalog items for a given team abbreviation
+       */
+      function getTeamCatalog(teamAbbr) {
+        const raw = RAW_TEAM_SIG_ROSTER[teamAbbr] || [];
+        return raw.map(([year, playerName, position]) => {
+          const role = classifyPositionRole(position);
+          return {
+            id: `${teamAbbr}_${year}_${playerName}_${position}`.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+            team: teamAbbr,
+            year,
+            playerName,
+            position,
+            role
+          };
+        });
+      }
+
       // Default per-team TSS Odds configuration
-      function createDefaultTeamOddsConfig() {
+      function createDefaultTeamOddsConfig(teamAbbr = 'NYY') {
+        const catalog = getTeamCatalog(teamAbbr);
+        const pCount = catalog.filter((c) => c.role === 'P').length || 32;
+        const bCount = catalog.filter((c) => c.role === 'B').length || 33;
         return {
           packMode: 'all',          // 'all' | 'pitcher' | 'batter'
-          poolPitchers: 32,
-          poolBatters: 33,
+          poolPitchers: pCount,
+          poolBatters: bCount,
           nonTeamPack: false,
           teamHitRate: 3.33,
           dupeMode: 'unique',       // 'unique' | 'cards'
@@ -991,6 +1454,11 @@
         activeFilter: 'all',
         sortBy: 'newest',
         searchQuery: '',
+        catalogRoleFilter: 'all',   // 'all' | 'B' | 'P'
+        catalogHideOwned: false,
+        catalogFilterQuery: '',
+        selectedCatalogId: '',
+        customDrawerOpen: false,
         oddsByTeam: {}
       };
 
@@ -1008,8 +1476,25 @@
         sigForm: document.getElementById('sig-form'),
         formHeading: document.getElementById('form-heading'),
         editCardId: document.getElementById('edit-card-id'),
+        selectedCatalogId: document.getElementById('selected-catalog-id'),
         cancelEditBtn: document.getElementById('cancel-edit-btn'),
         submitBtnText: document.getElementById('submit-btn-text'),
+
+        // Interactive Team Catalog Picker elements
+        catalogTeamTitle: document.getElementById('catalog-team-title'),
+        catalogCountBadge: document.getElementById('catalog-count-badge'),
+        catRoleBtns: document.querySelectorAll('.cat-role-btn'),
+        catHideOwnedBtn: document.getElementById('cat-hide-owned-btn'),
+        catalogFilterInput: document.getElementById('catalog-filter-input'),
+        catClearFilterBtn: document.getElementById('cat-clear-filter-btn'),
+        catalogListContainer: document.getElementById('catalog-list-container'),
+        selectedCardSummary: document.getElementById('selected-card-summary'),
+        selectedCardRolePill: document.getElementById('selected-card-role-pill'),
+
+        // Custom / Unlisted Accordion & Fields
+        toggleCustomDrawerBtn: document.getElementById('toggle-custom-drawer-btn'),
+        customDrawerChevron: document.getElementById('custom-drawer-chevron'),
+        customCardDrawer: document.getElementById('custom-card-drawer'),
         playerName: document.getElementById('player-name'),
         cardYear: document.getElementById('card-year'),
         cardPosition: document.getElementById('card-position'),
@@ -1017,6 +1502,7 @@
         cardGi: document.getElementById('card-gi'),
         cardTrain: document.getElementById('card-train'),
         cardNotes: document.getElementById('card-notes'),
+
         statTotal: document.getElementById('stat-total'),
         statWishlistNote: document.getElementById('stat-wishlist-note'),
         statTeamAbbr: document.getElementById('stat-team-abbr'),
@@ -1039,6 +1525,7 @@
         oddsActiveModePill: document.getElementById('odds-active-mode-pill'),
         oddsVerdictText: document.getElementById('odds-verdict-text'),
         syncFromTrackerBtn: document.getElementById('sync-from-tracker-btn'),
+        useCatalogPoolBtn: document.getElementById('use-catalog-pool-btn'),
         poolTeamBadge: document.getElementById('pool-team-badge'),
         packModeBtns: document.querySelectorAll('.pack-mode-btn'),
         poolPitchers: document.getElementById('pool-pitchers'),
@@ -1107,7 +1594,7 @@
        */
       function getTeamOddsConfig(teamAbbr = state.primaryTeam) {
         if (!state.oddsByTeam[teamAbbr]) {
-          state.oddsByTeam[teamAbbr] = createDefaultTeamOddsConfig();
+          state.oddsByTeam[teamAbbr] = createDefaultTeamOddsConfig(teamAbbr);
         }
         return state.oddsByTeam[teamAbbr];
       }
@@ -1303,6 +1790,239 @@
         document.querySelectorAll('.tab-count-nonteam').forEach((el) => (el.textContent = nonTeamCount));
         document.querySelectorAll('.tab-count-bd').forEach((el) => (el.textContent = bdCount));
         document.querySelectorAll('.tab-count-wishlist').forEach((el) => (el.textContent = wishlistCards.length));
+      }
+
+      /**
+       * Open or close the collapsible manual custom-card drawer
+       */
+      function setCustomDrawerOpen(isOpen) {
+        state.customDrawerOpen = isOpen;
+        els.customCardDrawer.classList.toggle('hidden', !isOpen);
+        els.toggleCustomDrawerBtn.setAttribute('aria-expanded', String(isOpen));
+        els.customDrawerChevron.classList.toggle('rotate-180', isOpen);
+      }
+
+      /**
+       * Update the Selected Card Summary Banner above the Grade/Action buttons
+       */
+      function updateSelectedCardBanner() {
+        const pName = els.playerName.value.trim();
+        const year = els.cardYear.value.trim();
+        const pos = els.cardPosition.value.trim().toUpperCase();
+        const team = els.cardTeamSelect.value || state.primaryTeam;
+
+        if (pName && year && pos) {
+          const role = classifyPositionRole(pos);
+          els.selectedCardSummary.textContent = `[${year}] ${pName} — ${pos} (${team})`;
+          els.selectedCardRolePill.textContent = role === 'P' ? 'Pitcher' : 'Batter';
+          els.selectedCardRolePill.className =
+            role === 'P'
+              ? 'shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30'
+              : 'shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30';
+          els.selectedCardRolePill.classList.remove('hidden');
+        } else {
+          els.selectedCardSummary.textContent = 'Click any card above or use + Owned / ★ Want';
+          els.selectedCardRolePill.classList.add('hidden');
+        }
+      }
+
+      /**
+       * Render the always-visible interactive Team Signature Card Picker List
+       */
+      function renderCatalogPicker() {
+        const activeTeam = els.cardTeamSelect.value || state.primaryTeam;
+        const catalog = getTeamCatalog(activeTeam);
+        const query = state.catalogFilterQuery.trim().toLowerCase();
+
+        els.catalogTeamTitle.textContent = `${activeTeam} Signature Pool`;
+
+        // Build lookup sets of owned & wishlist cards for this team
+        const ownedKeys = new Set();
+        const wishlistKeys = new Set();
+        state.cards
+          .filter((c) => c.team === activeTeam)
+          .forEach((c) => {
+            const key = `${c.year}_${c.playerName.trim().toLowerCase()}`;
+            if (c.status === 'wishlist') wishlistKeys.add(key);
+            else ownedKeys.add(key);
+          });
+
+        const filtered = catalog.filter((item) => {
+          const key = `${item.year}_${item.playerName.trim().toLowerCase()}`;
+          const isOwned = ownedKeys.has(key);
+
+          if (state.catalogRoleFilter !== 'all' && item.role !== state.catalogRoleFilter) {
+            return false;
+          }
+          if (state.catalogHideOwned && isOwned) {
+            return false;
+          }
+          if (query) {
+            const hay = `${item.year} ${item.playerName} ${item.position} ${item.role === 'P' ? 'pitcher' : 'batter'}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        els.catalogCountBadge.textContent = `${filtered.length} / ${catalog.length}`;
+
+        // Update filter pill styles
+        els.catRoleBtns.forEach((btn) => {
+          const active = btn.dataset.catRole === state.catalogRoleFilter;
+          btn.className = active
+            ? 'cat-role-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 transition cursor-pointer'
+            : 'cat-role-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#16263e] text-slate-300 hover:text-white border border-slate-700/80 transition cursor-pointer';
+        });
+
+        els.catHideOwnedBtn.setAttribute('aria-pressed', String(state.catalogHideOwned));
+        els.catHideOwnedBtn.className = state.catalogHideOwned
+          ? 'ml-auto px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 transition cursor-pointer'
+          : 'ml-auto px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#16263e] text-slate-300 hover:text-white border border-slate-700/80 transition cursor-pointer';
+
+        if (filtered.length === 0) {
+          els.catalogListContainer.innerHTML = `
+            <div class="py-6 px-3 text-center text-xs text-slate-400">
+              No ${activeTeam} signature cards match your current filter.
+            </div>
+          `;
+          return;
+        }
+
+        els.catalogListContainer.innerHTML = filtered
+          .map((item) => {
+            const key = `${item.year}_${item.playerName.trim().toLowerCase()}`;
+            const isOwned = ownedKeys.has(key);
+            const isWish = wishlistKeys.has(key);
+            const isSelected = state.selectedCatalogId === item.id;
+
+            const rowClasses = isSelected
+              ? 'border-sky-400 bg-sky-500/20 shadow-sm'
+              : isOwned
+                ? 'border-amber-400/35 bg-[#16263e]/95 hover:border-amber-400/70'
+                : 'border-slate-700/75 bg-[#16263e]/75 hover:border-slate-500';
+
+            const statusBadge = isOwned
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40">OWNED</span>`
+              : isWish
+                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40">★ WISHLIST</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">AVAILABLE</span>`;
+
+            return `
+              <div
+                data-catalog-row="${item.id}"
+                role="button"
+                tabindex="0"
+                class="rounded-xl border ${rowClasses} px-3 py-2.5 transition cursor-pointer flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-extrabold text-amber-300">[${escapeHtml(item.year)}]</span>
+                    <span class="text-xs sm:text-sm font-bold text-[#f8fafc] truncate">${escapeHtml(item.playerName)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span class="text-[11px] font-semibold text-slate-300">
+                      ${escapeHtml(item.position)} (${item.role === 'P' ? 'Pitcher' : 'Batter'})
+                    </span>
+                    ${statusBadge}
+                  </div>
+                </div>
+
+                <!-- Instant One-Click Row Actions -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-quick-add="owned"
+                    data-catalog-id="${item.id}"
+                    title="Add immediately as Owned (${els.cardGrade.value})"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 transition cursor-pointer"
+                  >
+                    + Owned
+                  </button>
+                  <button
+                    type="button"
+                    data-quick-add="wishlist"
+                    data-catalog-id="${item.id}"
+                    title="Add immediately to Chase Wishlist"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-400/15 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 transition cursor-pointer"
+                  >
+                    ★ Want
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      /**
+       * Select a catalog row into the form so the user can customize Grade/GI/Train or click Add Selected Sig
+       */
+      function selectCatalogCard(catalogId, silent = false) {
+        const activeTeam = els.cardTeamSelect.value || state.primaryTeam;
+        const item = getTeamCatalog(activeTeam).find((c) => c.id === catalogId);
+        if (!item) return;
+
+        state.selectedCatalogId = item.id;
+        els.selectedCatalogId.value = item.id;
+        els.playerName.value = item.playerName;
+        els.cardYear.value = item.year;
+        els.cardPosition.value = item.position;
+
+        updateSelectedCardBanner();
+        renderCatalogPicker();
+
+        if (!silent) {
+          showToast(`Selected [${item.year}] ${item.playerName} (${item.position}) — customize Grade below or click Add.`, 'info');
+        }
+      }
+
+      /**
+       * Instantly add a catalog card as Owned or Wishlist in one click
+       */
+      function quickAddCatalogCard(catalogId, ownershipStatus) {
+        const activeTeam = els.cardTeamSelect.value || state.primaryTeam;
+        const item = getTeamCatalog(activeTeam).find((c) => c.id === catalogId);
+        if (!item) return;
+
+        const grade = els.cardGrade.value || 'Diamond';
+        const newCard = {
+          id: `sig_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          status: ownershipStatus === 'wishlist' ? 'wishlist' : 'owned',
+          playerName: item.playerName,
+          year: item.year,
+          position: item.position,
+          team: activeTeam,
+          grade,
+          gi: '',
+          train: '',
+          notes: '',
+          createdAt: Date.now()
+        };
+
+        state.cards.unshift(newCard);
+        state.selectedCatalogId = item.id;
+        els.selectedCatalogId.value = item.id;
+        els.playerName.value = item.playerName;
+        els.cardYear.value = item.year;
+        els.cardPosition.value = item.position;
+
+        saveToStorage();
+        updateSelectedCardBanner();
+        renderCatalogPicker();
+        renderCards();
+        renderOddsCalculator();
+
+        const isSetDeckMatch = activeTeam === state.primaryTeam;
+        if (ownershipStatus === 'wishlist') {
+          showToast(`★ Added [${item.year}] ${item.playerName} (${activeTeam}) to Chase Wishlist!`, 'success');
+        } else {
+          showToast(
+            isSetDeckMatch
+              ? `★ Team Sig Added: [${item.year}] ${item.playerName} (${grade})!`
+              : `Added [${item.year}] ${item.playerName} (${activeTeam} ${grade}).`,
+            isSetDeckMatch ? 'success' : 'info'
+          );
+        }
       }
 
       /**
@@ -1904,14 +2624,19 @@
        */
       function resetFormMode() {
         els.editCardId.value = '';
+        els.selectedCatalogId.value = '';
+        state.selectedCatalogId = '';
         els.sigForm.reset();
         const ownedRadio = els.sigForm.querySelector('input[name="ownership-status"][value="owned"]');
         if (ownedRadio) ownedRadio.checked = true;
         els.cardTeamSelect.value = state.primaryTeam;
         els.cardGrade.value = 'Diamond';
-        els.formHeading.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Log Pulled Signature';
-        els.submitBtnText.textContent = 'Add Signature Card';
+        els.formHeading.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Select Team Signature Card';
+        els.submitBtnText.textContent = 'Add Selected Sig';
         els.cancelEditBtn.classList.add('hidden');
+        setCustomDrawerOpen(false);
+        updateSelectedCardBanner();
+        renderCatalogPicker();
       }
 
       /**
@@ -1926,21 +2651,34 @@
         const statusRadio = els.sigForm.querySelector(`input[name="ownership-status"][value="${statusVal}"]`);
         if (statusRadio) statusRadio.checked = true;
 
+        els.cardTeamSelect.value = card.team;
         els.playerName.value = card.playerName;
         els.cardYear.value = card.year;
         els.cardPosition.value = card.position;
-        els.cardTeamSelect.value = card.team;
         els.cardGrade.value = card.grade;
         els.cardGi.value = card.gi || '';
         els.cardTrain.value = card.train || '';
         els.cardNotes.value = card.notes || '';
 
+        const matchCatalog = getTeamCatalog(card.team).find(
+          (item) =>
+            item.year === String(card.year) &&
+            item.playerName.toLowerCase() === card.playerName.trim().toLowerCase()
+        );
+        state.selectedCatalogId = matchCatalog ? matchCatalog.id : '';
+        els.selectedCatalogId.value = state.selectedCatalogId;
+
+        if (!matchCatalog) {
+          setCustomDrawerOpen(true);
+        }
+
         els.formHeading.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Edit Signature Card';
         els.submitBtnText.textContent = 'Save Changes';
         els.cancelEditBtn.classList.remove('hidden');
 
+        updateSelectedCardBanner();
+        renderCatalogPicker();
         els.sigForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        els.playerName.focus();
       }
 
       /**
@@ -1961,7 +2699,7 @@
         const notes = els.cardNotes.value.trim();
 
         if (!playerName || !year || !position) {
-          showToast('Please enter Player Name, Card Year, and Position.', 'warning');
+          showToast('Click a card from the team list above (or open Custom Card entry) first.', 'warning');
           return;
         }
 
@@ -2002,7 +2740,7 @@
           const isMatch = team === state.primaryTeam;
           showToast(
             status === 'wishlist'
-              ? `🎯 Added ${playerName} ('${year.slice(-2)} ${team}) to Chase Wishlist!`
+              ? `★ Added ${playerName} ('${year.slice(-2)} ${team}) to Chase Wishlist!`
               : isMatch
                 ? `★ Team Sig Logged: ${playerName} ('${year.slice(-2)} ${team})!`
                 : `Logged Non-Team Sig: ${playerName} ('${year.slice(-2)} ${team}).`,
@@ -2021,7 +2759,83 @@
       });
 
       /**
-       * Handle Card List Actions via Event Delegation (Mark Pulled, Promote, Edit, Delete)
+       * Interactive Team Signature Catalog Picker Event Listeners
+       */
+      els.cardTeamSelect.addEventListener('change', () => {
+        state.selectedCatalogId = '';
+        els.selectedCatalogId.value = '';
+        if (!els.editCardId.value) {
+          els.playerName.value = '';
+          els.cardYear.value = '';
+          els.cardPosition.value = '';
+          updateSelectedCardBanner();
+        }
+        renderCatalogPicker();
+      });
+
+      els.catRoleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.catalogRoleFilter = btn.dataset.catRole;
+          renderCatalogPicker();
+        });
+      });
+
+      els.catHideOwnedBtn.addEventListener('click', () => {
+        state.catalogHideOwned = !state.catalogHideOwned;
+        renderCatalogPicker();
+      });
+
+      els.catalogFilterInput.addEventListener('input', (e) => {
+        state.catalogFilterQuery = e.target.value;
+        els.catClearFilterBtn.classList.toggle('hidden', state.catalogFilterQuery.length === 0);
+        renderCatalogPicker();
+      });
+
+      els.catClearFilterBtn.addEventListener('click', () => {
+        state.catalogFilterQuery = '';
+        els.catalogFilterInput.value = '';
+        els.catClearFilterBtn.classList.add('hidden');
+        renderCatalogPicker();
+      });
+
+      els.catalogListContainer.addEventListener('click', (e) => {
+        const quickBtn = e.target.closest('button[data-quick-add]');
+        if (quickBtn) {
+          e.stopPropagation();
+          quickAddCatalogCard(quickBtn.dataset.catalogId, quickBtn.dataset.quickAdd);
+          return;
+        }
+        const row = e.target.closest('[data-catalog-row]');
+        if (row) {
+          selectCatalogCard(row.dataset.catalogRow);
+        }
+      });
+
+      els.catalogListContainer.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const row = e.target.closest('[data-catalog-row]');
+          if (row && !e.target.closest('button')) {
+            e.preventDefault();
+            selectCatalogCard(row.dataset.catalogRow);
+          }
+        }
+      });
+
+      els.toggleCustomDrawerBtn.addEventListener('click', () => {
+        setCustomDrawerOpen(!state.customDrawerOpen);
+      });
+
+      [els.playerName, els.cardYear, els.cardPosition].forEach((input) => {
+        input.addEventListener('input', () => {
+          state.selectedCatalogId = '';
+          els.selectedCatalogId.value = '';
+          updateSelectedCardBanner();
+          renderCatalogPicker();
+        });
+      });
+
+      /**
+       * Delegated Card Actions: Mark Pulled, Promote Grade, Edit, Delete
        */
       els.cardsContainer.addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-action]');
@@ -2037,6 +2851,7 @@
         if (action === 'mark-pulled') {
           state.cards[cardIndex].status = 'owned';
           saveToStorage();
+          renderCatalogPicker();
           renderCards();
           renderOddsCalculator();
           showToast(`Congrats! Moved ${card.playerName} from Wishlist to Owned!`, 'success');
@@ -2063,6 +2878,7 @@
               resetFormMode();
             }
             saveToStorage();
+            renderCatalogPicker();
             renderCards();
             renderOddsCalculator();
             showToast(`Removed ${card.playerName} from collection.`, 'info');
@@ -2086,8 +2902,15 @@
         state.primaryTeam = e.target.value;
         if (!els.editCardId.value) {
           els.cardTeamSelect.value = state.primaryTeam;
+          state.selectedCatalogId = '';
+          els.selectedCatalogId.value = '';
+          els.playerName.value = '';
+          els.cardYear.value = '';
+          els.cardPosition.value = '';
+          updateSelectedCardBanner();
         }
         saveToStorage();
+        renderCatalogPicker();
         renderCards();
         renderOddsCalculator();
         const teamObj = MLB_TEAMS.find((t) => t.abbr === state.primaryTeam);
@@ -2142,6 +2965,21 @@
           (c) => c.status !== 'wishlist' && c.team === state.primaryTeam
         ).length;
         showToast(`Synced ${teamCount} owned ${state.primaryTeam} sig(s) from Tracker.`, 'success');
+      });
+
+      els.useCatalogPoolBtn.addEventListener('click', () => {
+        const catalog = getTeamCatalog(state.primaryTeam);
+        const pCount = catalog.filter((c) => c.role === 'P').length;
+        const bCount = catalog.filter((c) => c.role === 'B').length;
+        const cfg = getTeamOddsConfig();
+        cfg.poolPitchers = pCount;
+        cfg.poolBatters = bCount;
+        saveToStorage();
+        renderOddsCalculator();
+        showToast(
+          `Updated ${state.primaryTeam} pool to ${pCount} Pitchers & ${bCount} Batters (${pCount + bCount} total).`,
+          'success'
+        );
       });
 
       els.packModeBtns.forEach((btn) => {
@@ -2366,6 +3204,7 @@
               }
               saveToStorage();
               resetFormMode();
+              renderCatalogPicker();
               renderCards();
               renderOddsCalculator();
               showToast(`Imported ${validCards.length} signature card(s)!`, 'success');
@@ -2388,6 +3227,8 @@
         loadFromStorage();
         els.primaryTeamSelect.value = state.primaryTeam;
         els.cardTeamSelect.value = state.primaryTeam;
+        updateSelectedCardBanner();
+        renderCatalogPicker();
         renderCards();
         renderOddsCalculator();
       }
